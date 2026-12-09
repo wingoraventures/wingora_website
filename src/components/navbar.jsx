@@ -17,7 +17,7 @@ export function Logo() {
             {/* Show only the wing mark from the transparent logo; its white wordmark is cropped off. */}
             <span className="block h-8 w-[43px] overflow-hidden">
                 <img
-                    src="/assets/Screenshot_2025-12-30_135254-removebg-preview.png"
+                    src="/assets/wingora-logo.png"
                     alt=""
                     width={99}
                     height={32}

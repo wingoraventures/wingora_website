@@ -1,44 +1,27 @@
-// Leads for the /leads page, kept in this browser's localStorage for now.
-// Each device and browser has its own copy; use the CSV download to back up.
+// Leads now live in the Supabase `leads` table (see supabase/migrations).
+// The old version of the /leads page kept them in localStorage; these helpers
+// let the page find those and move them into the database once.
 
-// A fixed login that only hides the page from casual visitors. It is visible
-// in the site's JavaScript, so it is not real security; the leads themselves
-// never leave the browser they were added in. Change these values here.
-export const LEADS_LOGIN = {
-    email: "wingoraventures@gmail.com",
-    password: "Wg-KqMAQlgmlD",
-};
+const BROWSER_LEADS_KEY = "wingora_leads_v1";
+const OLD_SIGNED_IN_KEY = "wingora_leads_signed_in";
 
-const LEADS_KEY = "wingora_leads_v1";
-const SIGNED_IN_KEY = "wingora_leads_signed_in";
-
-function read(key, fallback) {
+export function loadBrowserLeads() {
     try {
-        const raw = localStorage.getItem(key);
-        return raw ? JSON.parse(raw) : fallback;
+        const raw = localStorage.getItem(BROWSER_LEADS_KEY);
+        const leads = raw ? JSON.parse(raw) : [];
+        return Array.isArray(leads) ? leads.filter((l) => l?.name && l?.whatsapp) : [];
     } catch {
-        return fallback;
+        return [];
     }
 }
 
-function write(key, value) {
+export function clearBrowserLeads() {
     try {
-        localStorage.setItem(key, JSON.stringify(value));
-        return true;
+        localStorage.removeItem(BROWSER_LEADS_KEY);
+        localStorage.removeItem(OLD_SIGNED_IN_KEY);
     } catch {
-        return false;
+        // Storage blocked; nothing to clear.
     }
-}
-
-export const loadLeads = () => read(LEADS_KEY, []);
-export const saveLeads = (leads) => write(LEADS_KEY, leads);
-
-export const isSignedIn = () => read(SIGNED_IN_KEY, false) === true;
-export const setSignedIn = (value) => (value ? write(SIGNED_IN_KEY, true) : localStorage.removeItem(SIGNED_IN_KEY));
-
-export function newLead({ name, whatsapp, status, notes }) {
-    const now = new Date().toISOString();
-    return { id: crypto.randomUUID(), name, whatsapp, status, notes, created_at: now, updated_at: now };
 }
 
 export function leadsToCsv(leads) {

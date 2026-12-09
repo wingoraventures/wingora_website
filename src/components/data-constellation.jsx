@@ -121,7 +121,7 @@ export default function DataConstellation() {
                 {!reduceMotion && <span className="absolute inset-0 animate-ping rounded-full bg-wing/10 [animation-duration:2.4s]" />}
                 <span className="relative flex size-full items-center justify-center rounded-full border border-wing/30 bg-white shadow-[0_8px_24px_-12px_rgb(31_79_214/0.5)]">
                     <span className="block h-[42%] w-[56%] overflow-hidden">
-                        <img src="/assets/Screenshot_2025-12-30_135254-removebg-preview.png" alt="" className="h-full w-auto max-w-none" />
+                        <img src="/assets/wingora-logo.png" alt="" className="h-full w-auto max-w-none" />
                     </span>
                 </span>
             </div>

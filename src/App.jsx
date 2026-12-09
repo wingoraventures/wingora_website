@@ -14,15 +14,12 @@ import Industries from "./sections/industries";
 import AboutPreview from "./sections/about-preview";
 import GetInTouch from "./sections/get-in-touch";
 
-import RequireAuth from './admin/RequireAuth'
 import ProjectsPage from './pages/ProjectsPage'
 import ProjectDetailPage from './pages/ProjectDetailPage'
 import AboutPage from './pages/AboutPage'
 import FaqPage from './pages/FaqPage'
 
-// Admin screens load on demand so the public site never pulls in their Supabase client.
-const Login = lazy(() => import('./admin/Login'))
-const Dashboard = lazy(() => import('./admin/Dashboard'))
+// The leads page loads on demand so the public site never pulls in its code.
 const LeadsPage = lazy(() => import('./pages/LeadsPage'))
 
 function HomePage() {
@@ -55,8 +52,6 @@ export default function App() {
             <LenisScroll />
             <Routes>
                 <Route path="/" element={<HomePage />} />
-                <Route path="/admin" element={<Suspense fallback={null}><Login /></Suspense>} />
-                <Route path="/admin/dashboard" element={<RequireAuth><Suspense fallback={null}><Dashboard /></Suspense></RequireAuth>} />
                 <Route path="/projects" element={<ProjectsPage />} />
                 <Route path="/projects/:id" element={<ProjectDetailPage />} />
                 <Route path="/about" element={<AboutPage />} />

@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Download, LogOut, MessageCircle, Phone, Plus, Search, Trash2, X } from "lucide-react";
-import { LEADS_LOGIN, isSignedIn, leadsToCsv, loadLeads, newLead, saveLeads, setSignedIn } from "../data/leadsStore";
+import { supabase } from "../lib/supabase";
 import { Logo } from "../components/navbar";
+import { clearBrowserLeads, leadsToCsv, loadBrowserLeads } from "../data/leadsStore";
 
 const STATUSES = [
     { value: "Not contacted", style: "bg-slate-100 text-slate-700 border-slate-200" },
@@ -27,19 +28,19 @@ function formatDate(iso) {
     return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 }
 
-function SignIn({ onSignIn }) {
+function SignIn() {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [error, setError] = useState("");
+    const [busy, setBusy] = useState(false);
 
-    const submit = (e) => {
+    const submit = async (e) => {
         e.preventDefault();
-        if (email.trim().toLowerCase() === LEADS_LOGIN.email && password === LEADS_LOGIN.password) {
-            setSignedIn(true);
-            onSignIn();
-        } else {
-            setError("Email or password is incorrect.");
-        }
+        setBusy(true);
+        setError("");
+        const { error: err } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        if (err) setError("Email or password is incorrect.");
+        setBusy(false);
     };
 
     return (
@@ -55,7 +56,9 @@ function SignIn({ onSignIn }) {
                 <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={`${field} mt-1.5`} required />
             </label>
             {error && <p className="mt-3 text-sm text-ascent">{error}</p>}
-            <button className="mt-6 h-12 w-full rounded-lg bg-wing font-medium text-white hover:bg-wing-deep">Sign in</button>
+            <button disabled={busy} className="mt-6 h-12 w-full rounded-lg bg-wing font-medium text-white hover:bg-wing-deep disabled:opacity-60">
+                {busy ? "Signing in…" : "Sign in"}
+            </button>
         </form>
     );
 }
@@ -63,15 +66,27 @@ function SignIn({ onSignIn }) {
 function AddLead({ onAdded, onClose }) {
     const [form, setForm] = useState({ name: "", whatsapp: "", status: STATUSES[0].value, notes: "" });
     const [error, setError] = useState("");
+    const [busy, setBusy] = useState(false);
     const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
-    const submit = (e) => {
+    const submit = async (e) => {
         e.preventDefault();
         if (!form.name.trim() || !form.whatsapp.trim()) {
             setError("Add a name and a WhatsApp number.");
             return;
         }
-        onAdded(newLead({ ...form, name: form.name.trim(), whatsapp: form.whatsapp.trim() }));
+        setBusy(true);
+        const { data, error: err } = await supabase
+            .from("leads")
+            .insert([{ ...form, name: form.name.trim(), whatsapp: form.whatsapp.trim() }])
+            .select()
+            .single();
+        setBusy(false);
+        if (err) {
+            setError("Lead not saved. Check your connection and try again.");
+            return;
+        }
+        onAdded(data);
     };
 
     return (
@@ -93,8 +108,8 @@ function AddLead({ onAdded, onClose }) {
                 <textarea placeholder="Notes (optional)" rows={3} value={form.notes} onChange={set("notes")} className={`${field} resize-none sm:col-span-2`} />
             </div>
             {error && <p className="mt-3 text-sm text-ascent">{error}</p>}
-            <button className="mt-4 h-12 w-full rounded-lg bg-wing font-medium text-white hover:bg-wing-deep sm:w-auto sm:px-6">
-                Save lead
+            <button disabled={busy} className="mt-4 h-12 w-full rounded-lg bg-wing font-medium text-white hover:bg-wing-deep disabled:opacity-60 sm:w-auto sm:px-6">
+                {busy ? "Saving…" : "Save lead"}
             </button>
         </form>
     );
@@ -106,14 +121,24 @@ function LeadCard({ lead, onChange, onDelete }) {
 
     useEffect(() => setNotes(lead.notes), [lead.notes]);
 
-    const update = (patch) => {
-        const ok = onChange({ ...lead, ...patch, updated_at: new Date().toISOString() });
-        setSaving(ok ? "Saved" : "Not saved: this browser's storage is full or blocked.");
-        setTimeout(() => setSaving(""), ok ? 1500 : 4000);
+    const update = async (patch, label) => {
+        setSaving(label);
+        const previous = { ...lead };
+        onChange({ ...lead, ...patch });
+        const { error } = await supabase.from("leads").update(patch).eq("id", lead.id);
+        if (error) {
+            onChange(previous);
+            setSaving("Not saved. Try again.");
+            return;
+        }
+        setSaving("Saved");
+        setTimeout(() => setSaving(""), 1500);
     };
 
-    const remove = () => {
-        if (window.confirm(`Delete ${lead.name}? This can't be undone.`)) onDelete(lead.id);
+    const remove = async () => {
+        if (!window.confirm(`Delete ${lead.name}? This can't be undone.`)) return;
+        const { error } = await supabase.from("leads").delete().eq("id", lead.id);
+        if (!error) onDelete(lead.id);
     };
 
     return (
@@ -137,7 +162,7 @@ function LeadCard({ lead, onChange, onDelete }) {
 
             <select
                 value={lead.status}
-                onChange={(e) => update({ status: e.target.value })}
+                onChange={(e) => update({ status: e.target.value }, "Saving…")}
                 aria-label={`Status for ${lead.name}`}
                 className={`mt-4 h-11 w-full rounded-lg border px-3 text-base font-medium outline-none focus:ring-3 focus:ring-wing/15 ${statusStyle(lead.status)}`}
             >
@@ -149,7 +174,7 @@ function LeadCard({ lead, onChange, onDelete }) {
             <textarea
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                onBlur={() => notes !== lead.notes && update({ notes })}
+                onBlur={() => notes !== lead.notes && update({ notes }, "Saving…")}
                 placeholder="Add a note"
                 rows={2}
                 aria-label={`Notes for ${lead.name}`}
@@ -169,33 +194,30 @@ function LeadCard({ lead, onChange, onDelete }) {
     );
 }
 
-function Leads() {
-    const [leads, setLeads] = useState(loadLeads);
+function Leads({ session }) {
+    const [leads, setLeads] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
     const [adding, setAdding] = useState(false);
     const [filter, setFilter] = useState("All");
     const [query, setQuery] = useState("");
 
-    // Every change is written straight to localStorage; returns false if it couldn't be saved.
-    const commit = (next) => {
-        setLeads(next);
-        return saveLeads(next);
-    };
-
-    useEffect(() => {
-        // Stay in sync if the page is open in another tab of the same browser.
-        const onStorage = () => setLeads(loadLeads());
-        window.addEventListener("storage", onStorage);
-        return () => window.removeEventListener("storage", onStorage);
+    const load = useCallback(async () => {
+        const { data, error: err } = await supabase.from("leads").select("*").order("created_at", { ascending: false });
+        if (err) setError("Couldn't load leads. Refresh the page to try again.");
+        else {
+            setLeads(data);
+            setError("");
+        }
+        setLoading(false);
     }, []);
 
-    const downloadCsv = () => {
-        const blob = new Blob([leadsToCsv(leads)], { type: "text/csv" });
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(blob);
-        a.download = `wingora-leads-${new Date().toISOString().slice(0, 10)}.csv`;
-        a.click();
-        URL.revokeObjectURL(a.href);
-    };
+    useEffect(() => {
+        load();
+        // Pick up changes made by teammates when coming back to the tab.
+        window.addEventListener("focus", load);
+        return () => window.removeEventListener("focus", load);
+    }, [load]);
 
     const counts = useMemo(() => {
         const c = { All: leads.length };
@@ -209,7 +231,34 @@ function Leads() {
         return !q || l.name.toLowerCase().includes(q) || l.whatsapp.includes(q) || l.notes.toLowerCase().includes(q);
     });
 
-    const replace = (lead) => commit(leads.map((l) => (l.id === lead.id ? lead : l)));
+    // Leads saved by the old browser-only version of this page, waiting to be moved into the database.
+    const [browserLeads, setBrowserLeads] = useState(loadBrowserLeads);
+    const [importing, setImporting] = useState(false);
+
+    const importBrowserLeads = async () => {
+        setImporting(true);
+        const rows = browserLeads.map(({ name, whatsapp, status, notes, created_at }) => ({ name, whatsapp, status, notes: notes ?? "", created_at }));
+        const { error: err } = await supabase.from("leads").insert(rows);
+        setImporting(false);
+        if (err) {
+            setError("Couldn't move the leads saved in this browser. Try again.");
+            return;
+        }
+        clearBrowserLeads();
+        setBrowserLeads([]);
+        load();
+    };
+
+    const downloadCsv = () => {
+        const blob = new Blob([leadsToCsv(leads)], { type: "text/csv" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `wingora-leads-${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+    };
+
+    const replace = (lead) => setLeads((ls) => ls.map((l) => (l.id === lead.id ? lead : l)));
 
     return (
         <>
@@ -230,10 +279,21 @@ function Leads() {
                     <AddLead
                         onClose={() => setAdding(false)}
                         onAdded={(lead) => {
-                            commit([lead, ...leads]);
+                            setLeads((ls) => [lead, ...ls]);
                             setAdding(false);
                         }}
                     />
+                </div>
+            )}
+
+            {browserLeads.length > 0 && (
+                <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-900 sm:flex-row sm:items-center sm:justify-between">
+                    <p>
+                        {browserLeads.length} {browserLeads.length === 1 ? "lead is" : "leads are"} saved only in this browser. Move them into the shared list so the whole team can see them.
+                    </p>
+                    <button onClick={importBrowserLeads} disabled={importing} className="h-10 shrink-0 rounded-lg bg-amber-900 px-4 font-medium text-white disabled:opacity-60">
+                        {importing ? "Moving…" : "Move to shared list"}
+                    </button>
                 </div>
             )}
 
@@ -257,30 +317,33 @@ function Leads() {
                 ))}
             </div>
 
-            {visible.length === 0 ? (
+            {error && <p className="mt-6 text-ascent">{error}</p>}
+            {loading ? (
+                <p className="mt-10 text-center text-ink-soft">Loading leads…</p>
+            ) : visible.length === 0 ? (
                 <div className="mt-10 rounded-2xl border border-dashed border-line p-8 text-center text-ink-soft">
                     {leads.length === 0 ? "No leads yet. Add your first one." : "No leads match this filter."}
                 </div>
             ) : (
                 <ul className="mt-5 grid gap-3 lg:grid-cols-2">
                     {visible.map((lead) => (
-                        <LeadCard key={lead.id} lead={lead} onChange={replace} onDelete={(id) => commit(leads.filter((l) => l.id !== id))} />
+                        <LeadCard key={lead.id} lead={lead} onChange={replace} onDelete={(id) => setLeads((ls) => ls.filter((l) => l.id !== id))} />
                     ))}
                 </ul>
             )}
 
             <div className="mt-10 flex flex-col items-center gap-3 text-center text-sm text-ink-soft">
                 <button onClick={downloadCsv} disabled={!leads.length} className="flex h-10 items-center gap-1.5 rounded-lg border border-line bg-white px-4 font-medium text-ink hover:border-ink/30 disabled:opacity-50">
-                    <Download className="size-4" /> Download CSV backup
+                    <Download className="size-4" /> Download CSV
                 </button>
-                <p className="max-w-sm">Leads are saved in this browser only. Download a backup now and then.</p>
+                <p>Signed in as {session.user.email}</p>
             </div>
         </>
     );
 }
 
 export default function LeadsPage() {
-    const [signedIn, setSignedInState] = useState(isSignedIn);
+    const [session, setSession] = useState(undefined);
 
     useEffect(() => {
         document.title = "Leads | Wingora Ventures";
@@ -289,7 +352,13 @@ export default function LeadsPage() {
         robots.name = "robots";
         robots.content = "noindex, nofollow";
         document.head.appendChild(robots);
-        return () => robots.remove();
+        if (!supabase) return () => robots.remove();
+        supabase.auth.getSession().then(({ data }) => setSession(data.session));
+        const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => setSession(s));
+        return () => {
+            robots.remove();
+            sub.subscription.unsubscribe();
+        };
     }, []);
 
     return (
@@ -297,19 +366,23 @@ export default function LeadsPage() {
             <header className="border-b border-line bg-white">
                 <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6">
                     <Logo />
-                    {signedIn && (
-                        <button
-                            onClick={() => {
-                                setSignedIn(false);
-                                setSignedInState(false);
-                            }} className="flex items-center gap-1.5 text-sm text-ink-soft hover:text-ink">
+                    {session && (
+                        <button onClick={() => supabase.auth.signOut()} className="flex items-center gap-1.5 text-sm text-ink-soft hover:text-ink">
                             <LogOut className="size-4" /> Sign out
                         </button>
                     )}
                 </div>
             </header>
             <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
-                {signedIn ? <Leads /> : <SignIn onSignIn={() => setSignedInState(true)} />}
+                {!supabase ? (
+                    <p className="mt-16 text-center text-ink-soft">
+                        The leads database isn't connected. Add the Supabase environment variables and redeploy.
+                    </p>
+                ) : session === undefined ? null : session ? (
+                    <Leads session={session} />
+                ) : (
+                    <SignIn />
+                )}
             </main>
         </div>
     );

@@ -1,6 +1,6 @@
 # Wingora Ventures
 
-The Wingora Ventures website is a React application built with Vite. It includes a marketing homepage, project pages, an admin dashboard, and contact and newsletter forms backed by Supabase.
+The Wingora Ventures website is a React application built with Vite. It includes a marketing homepage, project pages, a private leads page for the team, and contact and newsletter forms backed by Supabase.
 
 ## Requirements
 
@@ -18,13 +18,9 @@ Create a `.env.local` file in the project root and set the variables needed by t
 ```dotenv
 VITE_SUPABASE_URL=
 VITE_SUPABASE_ANON_KEY=
-VITE_ADMIN_SUPABASE_URL=
-VITE_ADMIN_SUPABASE_ANON_KEY=
-VITE_ADMIN_EMAIL=
-VITE_ADMIN_PASSWORD=
 ```
 
-The contact and newsletter forms use `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. The admin dashboard uses the `VITE_ADMIN_SUPABASE_*` variables. Admin login can be configured with `VITE_ADMIN_EMAIL` and `VITE_ADMIN_PASSWORD`.
+The contact and newsletter forms and the leads page use `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
 
 Start the local development server:
 
@@ -48,10 +44,21 @@ npm run dev
 - `/projects/:id` — project details
 - `/about` — company and team
 - `/faq` — frequently asked questions
-- `/admin` — admin login
-- `/admin/dashboard` — admin dashboard
+- `/leads` (also `/lead-management`) — private lead manager for the team
 
-The admin dashboard expects Supabase tables named `categories`, `sub_categories`, `products`, and `product_details`, plus a Storage bucket named `ammaira-products`. The contact and newsletter forms write to `contact_submissions` and `subscribed_users`.
+The contact and newsletter forms write to `contact_submissions` and `subscribed_users`.
+
+## Leads page
+
+`/leads` signs team members in with Supabase Auth and stores leads in the `leads` table, so every teammate sees the same list on any device. Row-level security lets only signed-in users read or change leads; the public site cannot.
+
+To set it up in the Supabase project set by `VITE_SUPABASE_URL`:
+
+1. Open SQL Editor, paste `supabase/migrations/20261126000000_create_leads.sql`, and run it.
+2. Under Authentication > Users, add a user for each team member with "Add user" and a strong password.
+3. Under Authentication > Sign In / Providers, turn off "Allow new users to sign up" so nobody else can create an account.
+
+Leads saved by the earlier browser-only version of the page are found automatically the next time that browser signs in, with a button to move them into the shared list.
 
 ## Where contact leads are saved
 
@@ -69,4 +76,4 @@ Build with `npm run build` and deploy the contents of `dist/` to a static hostin
 
 ## Security note
 
-Vite exposes `VITE_*` variables in the browser bundle. Do not put private keys or secrets in them. The current admin login is client-side and is not suitable for protecting a production dashboard; use server-validated authentication and authorization before exposing admin data or operations.
+Vite exposes `VITE_*` variables in the browser bundle. Do not put private keys or secrets in them. Never put passwords in the code; private pages must sign in through Supabase Auth and rely on row-level security, not on checks in the browser.
