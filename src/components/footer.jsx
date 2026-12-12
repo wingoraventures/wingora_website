@@ -98,7 +98,11 @@ export default function Footer() {
             <div className="border-t border-line">
                 <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-4 px-5 py-6 text-sm text-ink-soft md:px-8">
                     <p>© {new Date().getFullYear()} Wingora Ventures</p>
-                    <a href="mailto:wingoraventures@gmail.com" className="hover:text-ink">wingoraventures@gmail.com</a>
+                    <div className="flex flex-wrap gap-x-5 gap-y-2">
+                        <Link to="/privacy-policy" className="hover:text-ink">Privacy policy</Link>
+                        <Link to="/data-deletion" className="hover:text-ink">Data deletion</Link>
+                        <a href="mailto:wingoraventures@gmail.com" className="hover:text-ink">wingoraventures@gmail.com</a>
+                    </div>
                 </div>
             </div>
         </footer>

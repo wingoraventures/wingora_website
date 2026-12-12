@@ -18,6 +18,8 @@ import ProjectsPage from './pages/ProjectsPage'
 import ProjectDetailPage from './pages/ProjectDetailPage'
 import AboutPage from './pages/AboutPage'
 import FaqPage from './pages/FaqPage'
+import PrivacyPolicyPage from './pages/PrivacyPolicyPage'
+import DataDeletionPage from './pages/DataDeletionPage'
 
 // The leads page loads on demand so the public site never pulls in its code.
 const LeadsPage = lazy(() => import('./pages/LeadsPage'))
@@ -56,6 +58,9 @@ export default function App() {
                 <Route path="/projects/:id" element={<ProjectDetailPage />} />
                 <Route path="/about" element={<AboutPage />} />
                 <Route path="/faq" element={<FaqPage />} />
+                <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+                <Route path="/privacy" element={<PrivacyPolicyPage />} />
+                <Route path="/data-deletion" element={<DataDeletionPage />} />
                 <Route path="/leads" element={<Suspense fallback={null}><LeadsPage /></Suspense>} />
                 <Route path="/lead-management" element={<Suspense fallback={null}><LeadsPage /></Suspense>} />
             </Routes>
