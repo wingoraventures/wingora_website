@@ -1,6 +1,4 @@
 import { motion } from "framer-motion";
-import { Link } from "react-router-dom";
-import DataGrid from "../components/data-grid";
 import DataConstellation from "../components/data-constellation";
 
 const rise = (delay) => ({
@@ -12,7 +10,7 @@ const rise = (delay) => ({
 export default function HeroSection() {
     return (
         <section id="home" className="relative -mt-16 overflow-hidden pt-16">
-            <DataGrid />
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 grid-paper grid-fade-hero" />
 
             <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-5 pb-24 pt-16 md:px-8 md:pt-24 lg:grid-cols-[1.15fr_1fr] lg:gap-16 lg:pb-32">
                 <div>
@@ -38,9 +36,9 @@ export default function HeroSection() {
                         >
                             Book a consultation
                         </a>
-                        <Link to="/projects" className="font-medium text-ink link-underline">
-                            See our projects
-                        </Link>
+                        <a href="#what-we-do" className="font-medium text-ink link-underline">
+                            Try the live demos
+                        </a>
                     </motion.div>
                 </div>
 

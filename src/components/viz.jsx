@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion, useInView, useReducedMotion } from "framer-motion";
-import { Camera, Check, FileText, Globe, MessageCircle, TrendingUp, UserRound } from "lucide-react";
+import { motion, useInView, useReducedMotion } from "framer-motion";
+import { Camera, Check, FileText, Globe, MessageCircle, UserRound } from "lucide-react";
 
 // Small illustrative product visuals. Each animates once it scrolls into view,
 // and shows its finished state when reduced motion is on.
@@ -20,94 +20,6 @@ function Frame({ children, className = "" }) {
             <div aria-hidden="true" className="grid-paper absolute inset-0 opacity-50 [--cell:20px]" />
             <div className="relative h-full">{children}</div>
         </div>
-    );
-}
-
-export function BarsViz() {
-    const { ref, on } = useStart();
-    const days = [["Mon", 38], ["Tue", 44], ["Wed", 41], ["Thu", 52], ["Fri", 63], ["Sat", 86], ["Sun", 78]];
-    return (
-        <Frame>
-            <div ref={ref} className="flex h-full flex-col p-4">
-                <div className="flex items-center justify-between text-xs text-ink-soft">
-                    <span>Daily sales, this week</span>
-                    <motion.span
-                        initial={{ opacity: 0, y: 6 }}
-                        animate={on ? { opacity: 1, y: 0 } : {}}
-                        transition={{ delay: 1, duration: 0.5 }}
-                        className="flex items-center gap-1 rounded-full bg-wing-tint px-2 py-0.5 font-medium text-wing"
-                    >
-                        <TrendingUp className="size-3" /> Weekend rising
-                    </motion.span>
-                </div>
-                <div className="mt-3 flex flex-1 items-end gap-2">
-                    {days.map(([d, h], i) => (
-                        <div key={d} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
-                            <motion.div
-                                className={`w-full origin-bottom rounded-t-md ${i >= 5 ? "bg-wing" : "bg-wing/25"}`}
-                                style={{ height: `${h}%` }}
-                                initial={{ scaleY: 0 }}
-                                animate={on ? { scaleY: 1 } : {}}
-                                transition={{ delay: 0.1 + i * 0.07, duration: 0.7, ease }}
-                            />
-                            <span className="text-[10px] text-ink-soft">{d}</span>
-                        </div>
-                    ))}
-                </div>
-            </div>
-        </Frame>
-    );
-}
-
-const chatScript = [
-    { from: "customer", text: "Is the 3BHK in Kakkanad still available?" },
-    { from: "bot", text: "Yes. I can share three options under 90 lakh. When would you like a visit?" },
-    { from: "customer", text: "Saturday morning works." },
-];
-
-export function ChatViz() {
-    const { ref, on, reduce } = useStart();
-    const [shown, setShown] = useState(reduce ? chatScript.length + 1 : 1);
-    useEffect(() => {
-        if (!on || reduce) return;
-        const t = setTimeout(() => setShown((n) => (n > chatScript.length ? 1 : n + 1)), shown > chatScript.length ? 3200 : 1100);
-        return () => clearTimeout(t);
-    }, [on, shown, reduce]);
-
-    return (
-        <Frame>
-            <div ref={ref} className="flex h-full flex-col justify-end gap-2 p-4">
-                <AnimatePresence initial={false}>
-                    {chatScript.slice(0, shown).map((m) => (
-                        <motion.p
-                            key={m.text}
-                            layout
-                            initial={{ opacity: 0, y: 10, scale: 0.97 }}
-                            animate={{ opacity: 1, y: 0, scale: 1 }}
-                            exit={{ opacity: 0 }}
-                            transition={{ duration: 0.35, ease }}
-                            className={`max-w-[85%] rounded-2xl px-3 py-2 text-[13px] leading-snug ${
-                                m.from === "customer" ? "self-start rounded-bl-sm bg-paper text-ink" : "self-end rounded-br-sm bg-wing text-white"
-                            }`}
-                        >
-                            {m.text}
-                        </motion.p>
-                    ))}
-                    {shown > chatScript.length && (
-                        <motion.p
-                            key="handover"
-                            layout
-                            initial={{ opacity: 0, y: 8 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0 }}
-                            className="flex items-center gap-2 self-center rounded-full border border-line bg-white px-3 py-1 text-xs font-medium text-ink"
-                        >
-                            <span className="size-1.5 rounded-full bg-ascent" /> Visit booked, lead sent to sales
-                        </motion.p>
-                    )}
-                </AnimatePresence>
-            </div>
-        </Frame>
     );
 }
 

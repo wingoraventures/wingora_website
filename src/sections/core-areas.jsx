@@ -1,46 +1,33 @@
 import SectionTitle from "../components/section-title";
-import { BarsViz, ChatViz } from "../components/viz";
+import SalesDemo from "../components/sales-demo";
+import ChatDemo from "../components/chat-demo";
 
 const areas = [
     {
+        id: "demo-sales",
         title: "Data intelligence and business growth",
-        line: "See what's selling, what's running low, and which customers are slipping away.",
-        chips: ["Sales analytics", "Demand forecasting", "Dashboards", "Automated reports"],
-        Viz: BarsViz,
+        line: "Pick a product and move the sliders. The forecast and the order date are worked out as you go.",
+        Demo: SalesDemo,
     },
     {
+        id: "demo-chat",
         title: "Intelligent customer relationships",
-        line: "Reply on WhatsApp and Instagram instantly, qualify leads, and hand them to sales with context.",
-        chips: ["WhatsApp automation", "Lead qualification", "CRM integration", "Follow-ups"],
-        Viz: ChatViz,
+        line: "You're the customer. Reply to the chat and watch the enquiry turn into a lead your team can act on.",
+        Demo: ChatDemo,
     },
 ];
 
 export default function CoreAreas() {
     return (
         <section id="what-we-do" className="mx-auto max-w-6xl px-5 py-24 md:px-8 md:py-32">
-            <SectionTitle
-                title="Two things we help businesses do"
-                description="Understand your data. Strengthen your customer relationships."
-            />
-            <div className="mt-12 grid gap-5 lg:grid-cols-2">
-                {areas.map(({ title, line, chips, Viz }) => (
-                    <article key={title} className="flex flex-col rounded-2xl border border-line bg-white p-3">
-                        <div className="h-64 sm:h-72">
-                            <Viz />
-                        </div>
-                        <div className="p-4 pt-6 md:p-6">
-                            <h3 className="text-2xl font-semibold leading-tight tracking-tight text-ink">{title}</h3>
-                            <p className="mt-2 leading-relaxed text-ink-soft">{line}</p>
-                            <ul className="mt-5 flex flex-wrap gap-2">
-                                {chips.map((c) => (
-                                    <li key={c} className="rounded-full bg-wing-tint px-3 py-1 text-sm text-ink">{c}</li>
-                                ))}
-                            </ul>
-                        </div>
-                    </article>
-                ))}
-            </div>
+            <SectionTitle title="Try what we build" description="We help businesses do two things. Both are running below, so test them yourself." />
+            {areas.map((area) => (
+                <div key={area.id} id={area.id} className="mt-16">
+                    <h3 className="text-2xl font-semibold leading-tight tracking-tight text-ink">{area.title}</h3>
+                    <p className="mb-6 mt-2 max-w-2xl text-lg leading-relaxed text-ink-soft">{area.line}</p>
+                    <area.Demo />
+                </div>
+            ))}
         </section>
     );
 }

@@ -1,28 +1,22 @@
 import { Link } from "react-router-dom";
-import { ArrowUpRight, AudioWaveform, BarChart3, GraduationCap } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import SectionTitle from "../components/section-title";
+import { RecommendationCover, TherapyCover, VibeCover } from "../components/project-covers";
 import { findProject } from "../data/projects";
 
-// Each featured project gets a cover: its real screenshot if we have one, otherwise a drawn icon.
+// Each featured project gets its real screenshot if we have one, otherwise a drawn cover.
 const featured = [
-    { id: "swakriti-recommendations", icon: BarChart3 },
+    { id: "swakriti-recommendations", Cover: RecommendationCover },
     { id: "dontry" },
-    { id: "special-education-platform", icon: GraduationCap },
-    { id: "thomso-event-vibe-check", icon: AudioWaveform },
+    { id: "special-education-platform", Cover: TherapyCover },
+    { id: "thomso-event-vibe-check", Cover: VibeCover },
 ];
 
-function Cover({ project, icon: Icon }) {
-    if (project.image) {
-        return <img src={project.image} alt="" loading="lazy" className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]" />;
-    }
-    return (
-        <span className="grid-paper flex size-full items-center justify-center bg-wing-tint/40 [--cell:22px]">
-            <span className="flex size-20 items-center justify-center rounded-2xl bg-white text-wing shadow-[0_12px_30px_-14px_rgb(31_79_214/0.45)] transition-transform duration-500 group-hover:-translate-y-1">
-                <Icon className="size-9" strokeWidth={1.5} />
-            </span>
-        </span>
-    );
-}
+const websites = [
+    { name: "Aamira Jewelry", image: "/work/aamira-jewelry.jpg" },
+    { name: "ZAAR Interiors", image: "/work/zaar-interiors.jpg" },
+    { name: "Topmost Premier Hospital", image: "/work/topmost-premier-hospital.jpg" },
+];
 
 export function StatusTag({ status }) {
     if (!status) return null;
@@ -53,12 +47,17 @@ export default function SelectedWork() {
             </div>
 
             <div className="mt-12 grid gap-5 md:grid-cols-2">
-                {featured.map(({ id, icon }) => {
+                {featured.map((item) => {
+                    const { id } = item;
                     const p = findProject(id);
                     return (
                         <Link key={id} to={`/projects/${id}`} className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-white">
                             <span className="block h-52 overflow-hidden border-b border-line sm:h-60">
-                                <Cover project={p} icon={icon} />
+                                {item.Cover ? (
+                                    <item.Cover />
+                                ) : (
+                                    <img src={p.image} alt="" loading="lazy" className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]" />
+                                )}
                             </span>
                             <span className="flex flex-1 flex-col p-6">
                                 <span className="flex items-start justify-between gap-4">
@@ -75,6 +74,20 @@ export default function SelectedWork() {
                     );
                 })}
             </div>
+
+            <h3 className="mt-16 text-xl font-semibold tracking-tight text-ink">Websites we've built</h3>
+            <ul className="mt-6 grid gap-x-5 gap-y-8 sm:grid-cols-3">
+                {websites.map((site) => (
+                    <li key={site.name}>
+                        <Link to="/projects#beyond-ai" className="group block">
+                            <span className="block aspect-[16/10] overflow-hidden rounded-xl border border-line bg-white">
+                                <img src={site.image} alt={`${site.name} website`} loading="lazy" className="size-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.03]" />
+                            </span>
+                            <span className="mt-3 block font-medium text-ink">{site.name}</span>
+                        </Link>
+                    </li>
+                ))}
+            </ul>
         </section>
     );
 }

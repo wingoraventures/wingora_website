@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { MessageCircle } from "lucide-react";
 import { supabase } from "../lib/supabase";
+import { whatsappLink } from "../data/site";
 import { Logo } from "./navbar";
 
 const isValidEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -75,6 +77,15 @@ function Newsletter() {
 export default function Footer() {
     return (
         <footer className="border-t border-line bg-white">
+            <a
+                href={whatsappLink("Hi Wingora, I have a question.")}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Message Wingora on WhatsApp"
+                className="fixed bottom-3 right-3 z-40 flex size-12 items-center justify-center rounded-full bg-[#128C4B] text-white shadow-[0_10px_24px_-10px_rgb(14_27_51/0.6)] transition-colors hover:bg-[#0F7A41] md:bottom-6 md:right-6 md:size-14"
+            >
+                <MessageCircle className="size-6" />
+            </a>
             <div className="mx-auto grid max-w-6xl gap-12 px-5 py-16 md:grid-cols-[1fr_auto_auto] md:gap-20 md:px-8">
                 <div>
                     <Logo />

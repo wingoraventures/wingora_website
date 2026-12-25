@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { CheckCircle2, AlertCircle, ChevronDown } from "lucide-react";
+import { CheckCircle2, AlertCircle, ChevronDown, MessageCircle } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import SectionTitle from "../components/section-title";
+import { whatsappLink } from "../data/site";
 
 const emptyForm = { name: "", email: "", phone: "", business: "", message: "" };
 
@@ -20,8 +21,18 @@ export default function GetInTouch() {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        if (Object.values(formData).some((v) => !v.trim())) {
+        const email = formData.email.trim();
+        const phone = formData.phone.trim();
+        if (!formData.name.trim() || !formData.message.trim() || (!email && !phone)) {
             setSubmitStatus("missing");
+            return;
+        }
+        if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            setSubmitStatus("email");
+            return;
+        }
+        if (phone && phone.replace(/\D/g, "").length < 10) {
+            setSubmitStatus("phone");
             return;
         }
 
@@ -34,8 +45,8 @@ export default function GetInTouch() {
             const { error } = await supabase.from("contact_submissions").insert([
                 {
                     name: formData.name,
-                    email: formData.email,
-                    phone: formData.phone,
+                    email,
+                    phone,
                     business_type: formData.business,
                     message: formData.message,
                     submitted_at: new Date().toISOString(),
@@ -44,10 +55,12 @@ export default function GetInTouch() {
             if (error) throw error;
 
             // The submission is saved even if the confirmation email fails.
-            const { error: funcError } = await supabase.functions.invoke("send-contact-email", {
-                body: JSON.stringify({ name: formData.name, email: formData.email }),
-            });
-            if (funcError) console.error("Function error:", funcError);
+            if (email) {
+                const { error: funcError } = await supabase.functions.invoke("send-contact-email", {
+                    body: JSON.stringify({ name: formData.name, email }),
+                });
+                if (funcError) console.error("Function error:", funcError);
+            }
 
             setSubmitStatus("success");
             setFormData(emptyForm);
@@ -67,6 +80,14 @@ export default function GetInTouch() {
                         title="Tell us about your business"
                         description="Describe how your business runs today and where you want to improve. We'll get back to you to understand your process and find where data, customer automation, or custom AI can help."
                     />
+                    <a
+                        href={whatsappLink("Hi Wingora, I'd like to talk about my business.")}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-8 inline-flex h-12 items-center gap-2 rounded-lg bg-ink px-6 font-medium text-paper transition-colors hover:bg-wing-deep"
+                    >
+                        <MessageCircle className="size-5" /> Message us on WhatsApp
+                    </a>
                     <dl className="mt-10 space-y-5 text-[0.95rem]">
                         <div>
                             <dt className="text-ink-soft">Email</dt>
@@ -97,23 +118,25 @@ export default function GetInTouch() {
                         <input name="name" type="text" autoComplete="name" value={formData.name} onChange={handleChange} className={fieldClass} />
                     </label>
                     <label className="text-[0.95rem] font-medium text-ink">
-                        Email
+                        Email <span className="font-normal text-ink-soft">(or phone)</span>
                         <input name="email" type="email" autoComplete="email" value={formData.email} onChange={handleChange} className={fieldClass} />
                     </label>
                     <label className="text-[0.95rem] font-medium text-ink">
-                        Phone
+                        Phone <span className="font-normal text-ink-soft">(or email)</span>
                         <input name="phone" type="tel" autoComplete="tel" value={formData.phone} onChange={handleChange} className={fieldClass} />
                     </label>
                     <label className="text-[0.95rem] font-medium text-ink">
-                        Type of business
+                        Type of business <span className="font-normal text-ink-soft">(optional)</span>
                         <span className="relative block">
                             <select name="business" value={formData.business} onChange={handleChange} className={`${fieldClass} appearance-none pr-10`}>
                                 <option value="">Choose one</option>
-                                <option value="startup">Startup</option>
-                                <option value="small-business">Small business</option>
-                                <option value="growing-company">Growing company</option>
-                                <option value="enterprise">Enterprise</option>
-                                <option value="solo-founder">Solo founder</option>
+                                <option value="retail">Shop or supermarket</option>
+                                <option value="ecommerce">Online store</option>
+                                <option value="restaurant">Restaurant or food</option>
+                                <option value="real-estate">Real estate</option>
+                                <option value="healthcare">Clinic or hospital</option>
+                                <option value="manufacturing">Manufacturing or distribution</option>
+                                <option value="other">Something else</option>
                             </select>
                             <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 mt-1 size-4 -translate-y-1/2 text-ink-soft" />
                         </span>
@@ -145,7 +168,13 @@ export default function GetInTouch() {
                         )}
                         {submitStatus === "missing" && (
                             <p className="flex items-center gap-2 text-[0.95rem] text-ascent">
-                                <AlertCircle className="size-5" /> Fill in every field so we can get back to you.
+                                <AlertCircle className="size-5" /> Add your name, a message, and an email or phone number.
+                            </p>
+                        )}
+                        {(submitStatus === "email" || submitStatus === "phone") && (
+                            <p className="flex items-center gap-2 text-[0.95rem] text-ascent">
+                                <AlertCircle className="size-5" />
+                                {submitStatus === "email" ? "Check the email address. It should look like name@company.com." : "Check the phone number. It needs at least 10 digits."}
                             </p>
                         )}
                         {submitStatus === "error" && (
